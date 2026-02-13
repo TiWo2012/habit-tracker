@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+  <title>Habit tracker</title>
+  <link rel="stylesheet" href="./style.css" />
+  <link rel="icon" href="./favicon.ico" type="image/x-icon" />
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <p class="eyebrow">Daily practice</p>
+      <h1>Habit tracker</h1>
+      <p class="subhead">Small wins, stacked daily. Track what matters and build momentum.</p>
+    </div>
+    <div class="date-card" id="dateCard">
+      <span class="date-label">Today</span>
+      <span class="date-value" id="todayLabel">---</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="tabs">
+      <button class="tab active" data-tab="tracker">Tracker</button>
+      <button class="tab" data-tab="insights">Insights</button>
+    </section>
+
+    <section class="tab-panel active" id="trackerPanel">
+    <section class="stats" id="stats">
+      <article class="stat-card">
+        <p class="stat-label">Active habits</p>
+        <p class="stat-value" id="statActive">0</p>
+      </article>
+      <article class="stat-card">
+        <p class="stat-label">Completed today</p>
+        <p class="stat-value" id="statToday">0</p>
+      </article>
+      <article class="stat-card">
+        <p class="stat-label">Best streak</p>
+        <p class="stat-value" id="statStreak">0</p>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Add a habit</h2>
+        <p>Create a daily habit and start tracking instantly.</p>
+      </div>
+      <form id="habitForm" class="habit-form">
+        <label>
+          Habit name
+          <input type="text" name="name" placeholder="Morning stretch" required />
+        </label>
+        <label>
+          Category
+          <input type="text" name="category" placeholder="Wellness" />
+        </label>
+        <label>
+          Unit
+          <input type="text" name="unit" placeholder="minutes, pages, cups" />
+        </label>
+        <label>
+          Color
+          <select name="color">
+            <option value="coral">Coral</option>
+            <option value="mint">Mint</option>
+            <option value="sky">Sky</option>
+            <option value="sun">Sun</option>
+            <option value="plum">Plum</option>
+            <option value="sand">Sand</option>
+          </select>
+        </label>
+        <button type="submit">Add habit</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Your habits</h2>
+        <p>Tap a day to log an amount. Streaks update automatically.</p>
+      </div>
+      <div class="toolbar">
+        <div class="chips" id="categoryChips"></div>
+        <label class="search">
+          <span>Search</span>
+          <input type="search" id="searchInput" placeholder="Find a habit" />
+        </label>
+      </div>
+      <div class="habit-list" id="habitList"></div>
+    </section>
+    </section>
+
+    <section class="tab-panel" id="insightsPanel">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Weekly insights</h2>
+          <p>Totals and momentum based on the last seven days.</p>
+        </div>
+        <div class="insights-grid">
+          <div class="insight-card">
+            <h3>Daily totals</h3>
+            <div class="sparkline" id="dailyTotals"></div>
+          </div>
+          <div class="insight-card">
+            <h3>Habit totals</h3>
+            <div class="bar-list" id="habitTotals"></div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer>
+    <p>Progress over perfection.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+
+</html>
