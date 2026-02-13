@@ -11,15 +11,48 @@ const statStreak = document.getElementById("statStreak");
 const tabs = document.querySelectorAll(".tab");
 const trackerPanel = document.getElementById("trackerPanel");
 const insightsPanel = document.getElementById("insightsPanel");
-const dailyTotals = document.getElementById("dailyTotals");
-const habitTotals = document.getElementById("habitTotals");
+const calendarModal = document.getElementById("calendarModal");
+const closeCalendarModalBtn = document.getElementById("closeCalendarModal");
+const calendarTitle = document.getElementById("calendarTitle");
+const calendarPie = document.getElementById("calendarPie");
+const calendarLegend = document.getElementById("calendarLegend");
+const prevWeekBtn = document.getElementById("prevWeek");
+const nextWeekBtn = document.getElementById("nextWeek");
+const weekLabel = document.getElementById("weekLabel");
+const toggleTodayOnlyBtn = document.getElementById("toggleTodayOnly");
+const openHabitModal = document.getElementById("openHabitModal");
+const closeHabitModal = document.getElementById("closeHabitModal");
+const habitModal = document.getElementById("habitModal");
+const calendarGrid = document.getElementById("calendarGrid");
+const calendarLabel = document.getElementById("calendarLabel");
+const prevMonthBtn = document.getElementById("prevMonth");
+const nextMonthBtn = document.getElementById("nextMonth");
+const logModal = document.getElementById("logModal");
+const logForm = document.getElementById("logForm");
+const logAmount = document.getElementById("logAmount");
+const logTitle = document.getElementById("logTitle");
+const closeLogModalBtn = document.getElementById("closeLogModal");
+const clearLogBtn = document.getElementById("clearLog");
 
 let habits = [];
 let activeCategory = "All";
 let searchQuery = "";
 let activeTab = "tracker";
+let weekOffset = 0;
+let logTodayOnly = true;
+let calendarOffset = 0;
+let pendingLog = null;
+let calendarSelection = null;
 
-const weekdayLabels = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const colorPalette = {
+  coral: "#ff6b4a",
+  mint: "#49bfa6",
+  sky: "#4f8df7",
+  sun: "#f6b93b",
+  plum: "#9a6cff",
+  sand: "#c8a368",
+};
 
 const now = new Date();
 const todayKey = toDateKey(now);
@@ -38,7 +71,8 @@ habitForm.addEventListener("submit", async (event) => {
   const name = String(formData.get("name") || "").trim();
   const category = String(formData.get("category") || "General").trim() || "General";
   const unit = String(formData.get("unit") || "times").trim() || "times";
-  const color = String(formData.get("color") || "coral");
+  const colorChoice = String(formData.get("color") || "").trim();
+  const color = colorChoice || pickUniqueColor();
 
   if (!name) {
     return;
@@ -56,6 +90,7 @@ habitForm.addEventListener("submit", async (event) => {
 
   habits.unshift(newHabit);
   habitForm.reset();
+  closeModal();
   await saveHabits();
   render();
 });
@@ -78,7 +113,10 @@ habitList.addEventListener("click", async (event) => {
   if (dayButton) {
     const habitId = dayButton.dataset.habitId;
     const date = dayButton.dataset.date;
-    await toggleLog(habitId, date);
+    if (logTodayOnly && date !== todayKey) {
+      return;
+    }
+    openLogModal(habitId, date);
     return;
   }
 
@@ -98,8 +136,94 @@ tabs.forEach((tab) => {
   });
 });
 
+prevWeekBtn.addEventListener("click", () => {
+  weekOffset -= 1;
+  render();
+});
+
+nextWeekBtn.addEventListener("click", () => {
+  if (weekOffset < 0) {
+    weekOffset += 1;
+    render();
+  }
+});
+
+toggleTodayOnlyBtn.addEventListener("click", () => {
+  logTodayOnly = !logTodayOnly;
+  toggleTodayOnlyBtn.textContent = logTodayOnly ? "Log today only: On" : "Log today only: Off";
+  if (logTodayOnly) {
+    weekOffset = 0;
+  }
+  render();
+});
+
+openHabitModal.addEventListener("click", () => {
+  habitModal.classList.add("open");
+  habitModal.setAttribute("aria-hidden", "false");
+});
+
+closeHabitModal.addEventListener("click", closeModal);
+
+habitModal.addEventListener("click", (event) => {
+  if (event.target === habitModal) {
+    closeModal();
+  }
+});
+
+closeLogModalBtn.addEventListener("click", closeLogModal);
+
+logModal.addEventListener("click", (event) => {
+  if (event.target === logModal) {
+    closeLogModal();
+  }
+});
+
+closeCalendarModalBtn.addEventListener("click", closeCalendarModal);
+
+calendarModal.addEventListener("click", (event) => {
+  if (event.target === calendarModal) {
+    closeCalendarModal();
+  }
+});
+
+logForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!pendingLog) return;
+  const value = Number.parseFloat(logAmount.value);
+  if (!Number.isFinite(value) || value <= 0) {
+    await clearLog();
+    return;
+  }
+  await applyLogValue(pendingLog.habitId, pendingLog.date, value);
+  closeLogModal();
+});
+
+clearLogBtn.addEventListener("click", async () => {
+  await clearLog();
+});
+
+prevMonthBtn.addEventListener("click", () => {
+  calendarOffset -= 1;
+  renderCalendar();
+});
+
+nextMonthBtn.addEventListener("click", () => {
+  calendarOffset += 1;
+  renderCalendar();
+});
+
+calendarGrid.addEventListener("click", (event) => {
+  const cell = event.target.closest(".calendar-cell[data-date]");
+  if (!cell) return;
+  openCalendarModal(cell.dataset.date);
+});
+
 async function init() {
   await loadHabits();
+  toggleTodayOnlyBtn.textContent = logTodayOnly ? "Log today only: On" : "Log today only: Off";
+  if (logTodayOnly) {
+    weekOffset = 0;
+  }
   render();
 }
 
@@ -195,7 +319,9 @@ function renderCategories() {
 }
 
 function renderHabits() {
-  const days = getLastSevenDays();
+  const days = getWeekDays(weekOffset);
+  weekLabel.textContent = formatWeekLabel(days);
+  nextWeekBtn.disabled = weekOffset === 0;
 
   const filtered = habits.filter((habit) => {
     const matchesCategory = activeCategory === "All" || habit.category === activeCategory;
@@ -212,7 +338,6 @@ function renderHabits() {
     .map((habit) => {
       const streak = calculateStreak(habit);
       const weekCount = days.filter((day) => habit.logs[day.key]).length;
-      const weekTotal = days.reduce((sum, day) => sum + (habit.logs[day.key] || 0), 0);
       const progress = Math.round((weekCount / 7) * 100);
       const unitLabel = habit.unit || "times";
 
@@ -220,8 +345,16 @@ function renderHabits() {
         .map((day) => {
           const value = habit.logs[day.key];
           const isActive = value ? "active" : "";
-          const display = value === 1 ? "✓" : value ? formatNumber(value) : day.label;
-          return `<button class="day ${isActive}" data-habit-id="${habit.id}" data-date="${day.key}">${display}</button>`;
+          const isLocked = logTodayOnly && day.key !== todayKey;
+          const isToday = day.key === todayKey ? "today" : "";
+          const display = value === 1 ? "✓" : value ? formatNumber(value) : "";
+          return `
+            <button class="day ${isActive} ${isToday} ${isLocked ? "disabled" : ""}" data-habit-id="${habit.id}" data-date="${day.key}" ${isLocked ? "disabled" : ""}>
+              <span>${day.short}</span>
+              <span class="day-label">${day.dateLabel}</span>
+              <span>${display}</span>
+            </button>
+          `;
         })
         .join("");
 
@@ -245,7 +378,6 @@ function renderHabits() {
             <div class="progress-bar">
               <div class="progress-fill" style="width:${progress}%"></div>
             </div>
-            <span>${weekCount}/7 days · ${formatNumber(weekTotal)} ${unitLabel}</span>
           </div>
         </article>
       `;
@@ -262,67 +394,15 @@ function renderStats() {
 }
 
 function renderInsights() {
-  const days = getLastSevenDays();
-  const totals = days.map((day) => {
-    return habits.reduce((sum, habit) => sum + (habit.logs[day.key] || 0), 0);
-  });
-  const maxTotal = Math.max(1, ...totals);
-
-  dailyTotals.innerHTML = days
-    .map((day, index) => {
-      const height = Math.round((totals[index] / maxTotal) * 100);
-      return `
-        <div class="spark">
-          <div class="spark-fill" style="height:${height}%">${formatNumber(totals[index])}</div>
-          <span class="spark-label">${day.label}</span>
-        </div>
-      `;
-    })
-    .join("");
-
-  const maxHabitTotal = Math.max(1, ...habits.map((habit) => getWeekTotal(habit)));
-  habitTotals.innerHTML = habits
-    .map((habit) => {
-      const total = getWeekTotal(habit);
-      const width = Math.round((total / maxHabitTotal) * 100);
-      return `
-        <div class="bar-row">
-          <div class="bar-meta">
-            <span>${habit.name}</span>
-            <span>${formatNumber(total)} ${habit.unit || "times"}</span>
-          </div>
-          <div class="bar-track">
-            <div class="bar-fill" style="width:${width}%"></div>
-          </div>
-        </div>
-      `;
-    })
-    .join("");
+  renderCalendar();
 }
 
-function getWeekTotal(habit) {
-  return getLastSevenDays().reduce((sum, day) => sum + (habit.logs[day.key] || 0), 0);
+function getWeekTotal(habit, days) {
+  return days.reduce((sum, day) => sum + (habit.logs[day.key] || 0), 0);
 }
 
 async function toggleLog(habitId, date) {
-  const habit = habits.find((item) => item.id === habitId);
-  if (!habit) return;
-  const existing = habit.logs[date];
-  const promptLabel = existing
-    ? `Update amount for ${habit.name} (${habit.unit || "times"})`
-    : `Log amount for ${habit.name} (${habit.unit || "times"})`;
-  const input = window.prompt(promptLabel, existing ? String(existing) : "1");
-  if (input === null) {
-    return;
-  }
-  const value = Number.parseFloat(input);
-  if (!Number.isFinite(value) || value <= 0) {
-    delete habit.logs[date];
-  } else {
-    habit.logs[date] = value;
-  }
-  await saveHabits();
-  render();
+  // no-op: replaced by modal logging
 }
 
 function calculateStreak(habit) {
@@ -340,18 +420,92 @@ function calculateStreak(habit) {
   return streak;
 }
 
-function getLastSevenDays() {
+function getWeekDays(offset) {
   const days = [];
   const date = new Date();
-  date.setDate(date.getDate() - 6);
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() + offset * 7);
+  const dayOfWeek = date.getDay();
+  date.setDate(date.getDate() - dayOfWeek);
+
   for (let i = 0; i < 7; i += 1) {
+    const key = toDateKey(date);
     days.push({
-      key: toDateKey(date),
-      label: weekdayLabels[date.getDay()],
+      key,
+      short: weekdayLabels[date.getDay()],
+      dateLabel: String(date.getDate()).padStart(2, "0"),
     });
     date.setDate(date.getDate() + 1);
   }
   return days;
+}
+
+function formatWeekLabel(days) {
+  if (days.length === 0) return "Week";
+  const start = days[0].key;
+  const end = days[6].key;
+  return `${start} → ${end}`;
+}
+
+function renderCalendar() {
+  const date = new Date();
+  date.setDate(1);
+  date.setMonth(date.getMonth() + calendarOffset);
+  const year = date.getFullYear();
+  const month = date.getMonth();
+  const startDay = date.getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const daysInPrevMonth = new Date(year, month, 0).getDate();
+
+  calendarLabel.textContent = date.toLocaleDateString(undefined, {
+    month: "long",
+    year: "numeric",
+  });
+
+  const cells = [];
+  for (let i = 0; i < startDay; i += 1) {
+    const day = daysInPrevMonth - startDay + i + 1;
+    const current = new Date(year, month - 1, day);
+    const key = toDateKey(current);
+    const total = habits.reduce((sum, habit) => sum + (habit.logs[key] || 0), 0);
+    const isActive = key === todayKey ? "active" : "";
+    cells.push(`
+      <div class="calendar-cell muted ${isActive}" data-date="${key}">
+        <span class="date">${day}</span>
+        <span class="total">${formatNumber(total)}</span>
+      </div>
+    `);
+  }
+
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const current = new Date(year, month, day);
+    const key = toDateKey(current);
+    const total = habits.reduce((sum, habit) => sum + (habit.logs[key] || 0), 0);
+    const isActive = key === todayKey ? "active" : "";
+    cells.push(`
+      <div class="calendar-cell ${isActive}" data-date="${key}">
+        <span class="date">${day}</span>
+        <span class="total">${formatNumber(total)}</span>
+      </div>
+    `);
+  }
+
+  const totalCells = 35;
+  const remaining = totalCells - cells.length;
+  for (let i = 1; i <= remaining; i += 1) {
+    const current = new Date(year, month + 1, i);
+    const key = toDateKey(current);
+    const total = habits.reduce((sum, habit) => sum + (habit.logs[key] || 0), 0);
+    const isActive = key === todayKey ? "active" : "";
+    cells.push(`
+      <div class="calendar-cell muted ${isActive}" data-date="${key}">
+        <span class="date">${i}</span>
+        <span class="total">${formatNumber(total)}</span>
+      </div>
+    `);
+  }
+
+  calendarGrid.innerHTML = cells.join("");
 }
 
 function toDateKey(date) {
@@ -364,4 +518,123 @@ function toDateKey(date) {
 function formatNumber(value) {
   if (!Number.isFinite(value)) return "0";
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
+function pickUniqueColor() {
+  const keys = Object.keys(colorPalette);
+  const counts = keys.reduce((acc, key) => {
+    acc[key] = 0;
+    return acc;
+  }, {});
+  habits.forEach((habit) => {
+    if (counts[habit.color] !== undefined) {
+      counts[habit.color] += 1;
+    }
+  });
+  return keys.reduce((best, key) => {
+    if (counts[key] < counts[best]) return key;
+    return best;
+  }, keys[0]);
+}
+
+function closeModal() {
+  habitModal.classList.remove("open");
+  habitModal.setAttribute("aria-hidden", "true");
+}
+
+function openCalendarModal(dateKey) {
+  calendarSelection = dateKey;
+  const date = new Date(dateKey);
+  calendarTitle.textContent = date.toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+  renderCalendarModalCharts(date);
+  calendarModal.classList.add("open");
+  calendarModal.setAttribute("aria-hidden", "false");
+}
+
+function closeCalendarModal() {
+  calendarSelection = null;
+  calendarModal.classList.remove("open");
+  calendarModal.setAttribute("aria-hidden", "true");
+}
+
+function renderCalendarModalCharts(date) {
+  const dayKey = toDateKey(date);
+  renderPieChart(calendarPie, calendarLegend, (habit) => habit.logs[dayKey] || 0);
+}
+
+function renderPieChart(chartEl, legendEl, valueFn) {
+  const slices = habits
+    .map((habit) => ({
+      name: habit.name,
+      value: valueFn(habit),
+      color: colorPalette[habit.color] || "#ccc",
+    }))
+    .filter((item) => item.value > 0);
+
+  const total = slices.reduce((sum, item) => sum + item.value, 0);
+  if (total === 0) {
+    chartEl.style.background = "rgba(29, 28, 26, 0.08)";
+    legendEl.innerHTML = "<li>No data yet</li>";
+    return;
+  }
+
+  let current = 0;
+  const stops = slices.map((item) => {
+    const start = (current / total) * 100;
+    current += item.value;
+    const end = (current / total) * 100;
+    return `${item.color} ${start}% ${end}%`;
+  });
+
+  chartEl.style.background = `conic-gradient(${stops.join(", ")})`;
+  legendEl.innerHTML = slices
+    .map((item) => {
+      const percent = Math.round((item.value / total) * 100);
+      return `<li><span class="legend-dot" style="background:${item.color}"></span>${item.name} · ${formatNumber(
+        item.value
+      )} (${percent}%)</li>`;
+    })
+    .join("");
+}
+
+function openLogModal(habitId, date) {
+  const habit = habits.find((item) => item.id === habitId);
+  if (!habit) return;
+  pendingLog = { habitId, date };
+  const existing = habit.logs[date];
+  logTitle.textContent = `Log ${habit.name} (${habit.unit || "times"})`;
+  logAmount.value = existing ? String(existing) : "1";
+  logModal.classList.add("open");
+  logModal.setAttribute("aria-hidden", "false");
+  logAmount.focus();
+  logAmount.select();
+}
+
+async function clearLog() {
+  if (!pendingLog) return;
+  const habit = habits.find((item) => item.id === pendingLog.habitId);
+  if (!habit) return;
+  delete habit.logs[pendingLog.date];
+  await saveHabits();
+  render();
+  closeLogModal();
+}
+
+async function applyLogValue(habitId, date, value) {
+  const habit = habits.find((item) => item.id === habitId);
+  if (!habit) return;
+  habit.logs[date] = value;
+  await saveHabits();
+  render();
+}
+
+function closeLogModal() {
+  pendingLog = null;
+  logModal.classList.remove("open");
+  logModal.setAttribute("aria-hidden", "true");
 }

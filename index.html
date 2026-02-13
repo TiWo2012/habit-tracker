@@ -47,41 +47,17 @@
 
     <section class="panel">
       <div class="panel-header">
-        <h2>Add a habit</h2>
-        <p>Create a daily habit and start tracking instantly.</p>
+        <div>
+          <h2>Your habits</h2>
+          <p>Tap a day to log an amount. Streaks update automatically.</p>
+        </div>
+        <button class="add-habit" id="openHabitModal">+</button>
       </div>
-      <form id="habitForm" class="habit-form">
-        <label>
-          Habit name
-          <input type="text" name="name" placeholder="Morning stretch" required />
-        </label>
-        <label>
-          Category
-          <input type="text" name="category" placeholder="Wellness" />
-        </label>
-        <label>
-          Unit
-          <input type="text" name="unit" placeholder="minutes, pages, cups" />
-        </label>
-        <label>
-          Color
-          <select name="color">
-            <option value="coral">Coral</option>
-            <option value="mint">Mint</option>
-            <option value="sky">Sky</option>
-            <option value="sun">Sun</option>
-            <option value="plum">Plum</option>
-            <option value="sand">Sand</option>
-          </select>
-        </label>
-        <button type="submit">Add habit</button>
-      </form>
-    </section>
-
-    <section class="panel">
-      <div class="panel-header">
-        <h2>Your habits</h2>
-        <p>Tap a day to log an amount. Streaks update automatically.</p>
+      <div class="week-nav">
+        <button class="chip" id="prevWeek">Previous week</button>
+        <span class="week-label" id="weekLabel">Week</span>
+        <button class="chip" id="nextWeek">Next week</button>
+        <button class="chip" id="toggleTodayOnly">Log today only: Off</button>
       </div>
       <div class="toolbar">
         <div class="chips" id="categoryChips"></div>
@@ -101,13 +77,16 @@
           <p>Totals and momentum based on the last seven days.</p>
         </div>
         <div class="insights-grid">
-          <div class="insight-card">
-            <h3>Daily totals</h3>
-            <div class="sparkline" id="dailyTotals"></div>
-          </div>
-          <div class="insight-card">
-            <h3>Habit totals</h3>
-            <div class="bar-list" id="habitTotals"></div>
+          <div class="insight-card calendar-card">
+            <div class="calendar-header">
+              <h3>Calendar</h3>
+              <div class="calendar-actions">
+                <button class="chip" id="prevMonth">Prev</button>
+                <span id="calendarLabel">Month</span>
+                <button class="chip" id="nextMonth">Next</button>
+              </div>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
           </div>
         </div>
       </section>
@@ -117,6 +96,79 @@
   <footer>
     <p>Progress over perfection.</p>
   </footer>
+
+  <div class="modal" id="habitModal" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Add a habit</h2>
+        <button class="chip" id="closeHabitModal">Close</button>
+      </div>
+      <form id="habitForm" class="habit-form">
+        <label>
+          Habit name
+          <input type="text" name="name" placeholder="Morning stretch" required />
+        </label>
+        <label>
+          Category
+          <input type="text" name="category" placeholder="Wellness" />
+        </label>
+        <label>
+          Unit
+          <input type="text" name="unit" placeholder="minutes, pages, cups" />
+        </label>
+        <label>
+          Color
+          <select name="color">
+            <option value="">Auto</option>
+            <option value="coral">Coral</option>
+            <option value="mint">Mint</option>
+            <option value="sky">Sky</option>
+            <option value="sun">Sun</option>
+            <option value="plum">Plum</option>
+            <option value="sand">Sand</option>
+          </select>
+        </label>
+        <button type="submit">Add habit</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="logModal" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="logTitle">Log amount</h2>
+        <button class="chip" id="closeLogModal">Close</button>
+      </div>
+      <form id="logForm" class="habit-form">
+        <label>
+          Amount
+          <input type="number" name="amount" id="logAmount" step="0.1" min="0" />
+        </label>
+        <button type="submit">Save</button>
+        <button type="button" class="delete" id="clearLog">Clear entry</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="calendarModal" aria-hidden="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="calendarTitle">Day details</h2>
+        <button class="chip" id="closeCalendarModal">Close</button>
+      </div>
+      <div class="insights-grid">
+        <div class="insight-card">
+          <h3>Day contribution</h3>
+          <div class="pie-wrap">
+            <div class="pie-pad">
+              <div class="pie-chart" id="calendarPie"></div>
+            </div>
+            <ul class="pie-legend" id="calendarLegend"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="script.js"></script>
 </body>

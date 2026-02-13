@@ -70,7 +70,7 @@ class HabitHandler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     ensure_data_file()
-    port = int(os.environ.get("PORT", "8000"))
-    with TCPServer(("", port), HabitHandler) as httpd:
-        print(f"Serving on http://localhost:{port}")
+    port = int(os.environ.get("PORT", "9119"))
+    with TCPServer(("192.168.1.61", port), HabitHandler) as httpd:
+        print(f"Serving on http://0.0.0.0:{port}")
         httpd.serve_forever()
