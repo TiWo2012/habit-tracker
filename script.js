@@ -43,6 +43,7 @@ let logTodayOnly = true;
 let calendarOffset = 0;
 let pendingLog = null;
 let calendarSelection = null;
+let habitIdSeed = Date.now();
 
 const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const colorPalette = {
@@ -79,7 +80,7 @@ habitForm.addEventListener("submit", async (event) => {
   }
 
   const newHabit = {
-    id: crypto.randomUUID(),
+    id: createHabitId(),
     name,
     category,
     unit,
@@ -89,6 +90,9 @@ habitForm.addEventListener("submit", async (event) => {
   };
 
   habits.unshift(newHabit);
+  activeCategory = "All";
+  searchQuery = "";
+  searchInput.value = "";
   habitForm.reset();
   closeModal();
   await saveHabits();
@@ -282,7 +286,7 @@ async function saveHabits() {
 
 function sampleHabit(name, category, unit, color) {
   return {
-    id: crypto.randomUUID(),
+    id: createHabitId(),
     name,
     category,
     unit,
@@ -290,6 +294,14 @@ function sampleHabit(name, category, unit, color) {
     createdAt: Date.now(),
     logs: {},
   };
+}
+
+function createHabitId() {
+  if (globalThis.crypto?.randomUUID) {
+    return globalThis.crypto.randomUUID();
+  }
+  habitIdSeed += 1;
+  return `habit-${habitIdSeed}`;
 }
 
 function render() {
@@ -468,7 +480,7 @@ function renderCalendar() {
     const current = new Date(year, month - 1, day);
     const key = toDateKey(current);
     const total = habits.reduce((sum, habit) => sum + (habit.logs[key] || 0), 0);
-    const isActive = key === todayKey ? "active" : "";
+    const isActive = total > 0 ? "active" : "";
     cells.push(`
       <div class="calendar-cell muted ${isActive}" data-date="${key}">
         <span class="date">${day}</span>
@@ -481,7 +493,7 @@ function renderCalendar() {
     const current = new Date(year, month, day);
     const key = toDateKey(current);
     const total = habits.reduce((sum, habit) => sum + (habit.logs[key] || 0), 0);
-    const isActive = key === todayKey ? "active" : "";
+    const isActive = total > 0 ? "active" : "";
     cells.push(`
       <div class="calendar-cell ${isActive}" data-date="${key}">
         <span class="date">${day}</span>
@@ -496,7 +508,7 @@ function renderCalendar() {
     const current = new Date(year, month + 1, i);
     const key = toDateKey(current);
     const total = habits.reduce((sum, habit) => sum + (habit.logs[key] || 0), 0);
-    const isActive = key === todayKey ? "active" : "";
+    const isActive = total > 0 ? "active" : "";
     cells.push(`
       <div class="calendar-cell muted ${isActive}" data-date="${key}">
         <span class="date">${i}</span>

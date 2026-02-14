@@ -13,7 +13,7 @@ python3 server.py
 2. Open in your browser:
 
 ```
-http://localhost:8000
+http://<your ip>:8000
 ```
 
 ## Backups

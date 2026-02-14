@@ -1,24 +1,11 @@
 [
   {
-    "id": "28e923b3-ade1-4b92-b621-ae8813301071",
-    "name": "ffff",
-    "category": "General",
-    "unit": "times",
-    "color": "mint",
-    "createdAt": 1771005446114,
-    "logs": {
-      "2026-02-13": 12
-    }
-  },
-  {
-    "id": "df9ab7e1-670b-4d1e-95dc-ec78094ccebe",
-    "name": "ssss",
-    "category": "General",
-    "unit": "times",
+    "id": "habit-1771065193500",
+    "name": "pushups",
+    "category": "Fittness",
+    "unit": "amount",
     "color": "coral",
-    "createdAt": 1771005443331,
-    "logs": {
-      "2026-02-13": 12
-    }
+    "createdAt": 1771065209464,
+    "logs": {}
   }
 ]
